@@ -261,10 +261,34 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
         alerts: [alert, ...state.alerts]
       }));
     } else {
+      const unfreezeReason = batch.freezeReason ? `，原冻结原因：${batch.freezeReason}` : '';
+      const unfreezeAlert: Alert = {
+        id: generateId(),
+        type: 'unfrozen_batch',
+        level: 'info',
+        title: '批次已解冻',
+        message: `批次 ${batch.batchNo} 已解冻，恢复正常出库${unfreezeReason}`,
+        batchId,
+        skuId: batch.skuId,
+        freezeReason: batch.freezeReason,
+        freezeRemark: batch.freezeRemark,
+        freezePerson: batch.freezePerson,
+        isRead: false,
+        createdAt: now
+      };
+
       set(state => ({
         batches: updatedBatches,
         skus: updatedSKUs,
-        operationLogs: [log, ...state.operationLogs]
+        operationLogs: [log, ...state.operationLogs],
+        alerts: [
+          unfreezeAlert,
+          ...state.alerts.map(a =>
+            a.batchId === batchId && a.type === 'frozen_batch'
+              ? { ...a, isRead: true }
+              : a
+          )
+        ]
       }));
     }
   },

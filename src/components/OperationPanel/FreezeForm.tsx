@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Snowflake, Package, AlertTriangle, CheckCircle2, XCircle, User, FileText, Tag } from 'lucide-react';
+import { Snowflake, Package, AlertTriangle, CheckCircle2, XCircle, User, FileText, Tag, AlertCircle } from 'lucide-react';
 import { useInventoryStore } from '@/store/useInventoryStore';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { formatDate } from '@/utils/inventoryCalculator';
@@ -22,6 +22,7 @@ export function FreezeForm() {
     remark: string;
     person: string;
   }>>({});
+  const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({});
 
   const skuBatches = selectedSku
     ? batches.filter(b => b.skuId === selectedSku).sort(
@@ -41,9 +42,36 @@ export function FreezeForm() {
         [field]: value
       }
     }));
+    if (validationErrors[batchId]) {
+      setValidationErrors(prev => {
+        const next = { ...prev };
+        delete next[batchId];
+        return next;
+      });
+    }
+  };
+
+  const validateFreezeForm = (batchId: string): string[] => {
+    const formData = getFormData(batchId);
+    const errors: string[] = [];
+    if (!formData.reason.trim()) errors.push('冻结原因为必填');
+    if (!formData.person.trim()) errors.push('冻结人为必填');
+    if (!formData.remark.trim()) errors.push('备注为必填');
+    return errors;
   };
 
   const handleToggleFreeze = (batchId: string) => {
+    const batch = batches.find(b => b.id === batchId);
+    if (!batch) return;
+
+    if (!batch.isFrozen) {
+      const errors = validateFreezeForm(batchId);
+      if (errors.length > 0) {
+        setValidationErrors(prev => ({ ...prev, [batchId]: errors }));
+        return;
+      }
+    }
+
     const formData = getFormData(batchId);
     const reasonLabel = freezeReasons.find(r => r.value === formData.reason)?.label;
     toggleFreeze(
@@ -52,6 +80,14 @@ export function FreezeForm() {
       formData.remark,
       formData.person
     );
+
+    if (!batch.isFrozen && validationErrors[batchId]) {
+      setValidationErrors(prev => {
+        const next = { ...prev };
+        delete next[batchId];
+        return next;
+      });
+    }
   };
 
   return (
@@ -153,18 +189,23 @@ export function FreezeForm() {
                         </span>
                       </div>
 
-                      {!batch.isFrozen && batch.status !== 'expired' && (
+                      {!batch.isFrozen && !batch.freezeReason && batch.status !== 'expired' && (
                         <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
                               <label className="flex items-center gap-1 text-xs text-slate-500 mb-1">
                                 <Tag size={10} />
                                 冻结原因
+                                <span className="text-red-400">*</span>
                               </label>
                               <select
                                 value={getFormData(batch.id).reason}
                                 onChange={(e) => updateFormData(batch.id, 'reason', e.target.value)}
-                                className="w-full px-2 py-1.5 text-xs bg-slate-800 border border-slate-600 rounded text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                                className={`w-full px-2 py-1.5 text-xs bg-slate-800 border rounded text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 ${
+                                  validationErrors[batch.id]?.includes('冻结原因为必填')
+                                    ? 'border-red-500/60 focus:ring-red-500/50'
+                                    : 'border-slate-600'
+                                }`}
                               >
                                 <option value="">请选择原因</option>
                                 {freezeReasons.map(reason => (
@@ -178,13 +219,18 @@ export function FreezeForm() {
                               <label className="flex items-center gap-1 text-xs text-slate-500 mb-1">
                                 <User size={10} />
                                 冻结人
+                                <span className="text-red-400">*</span>
                               </label>
                               <input
                                 type="text"
                                 value={getFormData(batch.id).person}
                                 onChange={(e) => updateFormData(batch.id, 'person', e.target.value)}
                                 placeholder="输入操作人"
-                                className="w-full px-2 py-1.5 text-xs bg-slate-800 border border-slate-600 rounded text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                                className={`w-full px-2 py-1.5 text-xs bg-slate-800 border rounded text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 ${
+                                  validationErrors[batch.id]?.includes('冻结人为必填')
+                                    ? 'border-red-500/60 focus:ring-red-500/50'
+                                    : 'border-slate-600'
+                                }`}
                               />
                             </div>
                           </div>
@@ -192,36 +238,65 @@ export function FreezeForm() {
                             <label className="flex items-center gap-1 text-xs text-slate-500 mb-1">
                               <FileText size={10} />
                               备注
+                              <span className="text-red-400">*</span>
                             </label>
                             <input
                               type="text"
                               value={getFormData(batch.id).remark}
                               onChange={(e) => updateFormData(batch.id, 'remark', e.target.value)}
                               placeholder="输入备注信息"
-                              className="w-full px-2 py-1.5 text-xs bg-slate-800 border border-slate-600 rounded text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                              className={`w-full px-2 py-1.5 text-xs bg-slate-800 border rounded text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 ${
+                                validationErrors[batch.id]?.includes('备注为必填')
+                                  ? 'border-red-500/60 focus:ring-red-500/50'
+                                  : 'border-slate-600'
+                              }`}
                             />
                           </div>
+                          {validationErrors[batch.id] && validationErrors[batch.id].length > 0 && (
+                            <div className="flex items-start gap-1.5 p-2 rounded bg-red-900/20 border border-red-800/40">
+                              <AlertCircle size={12} className="text-red-400 mt-0.5 flex-shrink-0" />
+                              <div className="text-xs text-red-400 space-y-0.5">
+                                {validationErrors[batch.id].map((err, i) => (
+                                  <div key={i}>{err}</div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
 
-                      {batch.isFrozen && (batch.freezeReason || batch.freezeRemark || batch.freezePerson) && (
-                        <div className="mt-3 pt-3 border-t border-cyan-800/30 space-y-1 text-xs">
+                      {(batch.freezeReason || batch.freezeRemark || batch.freezePerson) && (
+                        <div className={`mt-3 pt-3 border-t space-y-1 text-xs ${
+                          batch.isFrozen ? 'border-cyan-800/30' : 'border-slate-700/50'
+                        }`}>
+                          <div className="flex items-center gap-1.5 mb-1">
+                            {batch.isFrozen ? (
+                              <Snowflake size={10} className="text-cyan-500" />
+                            ) : (
+                              <CheckCircle2 size={10} className="text-emerald-500" />
+                            )}
+                            <span className={`text-xs font-medium ${
+                              batch.isFrozen ? 'text-cyan-400' : 'text-slate-500'
+                            }`}>
+                              {batch.isFrozen ? '当前冻结信息' : '冻结历史留痕'}
+                            </span>
+                          </div>
                           {batch.freezeReason && (
                             <div className="flex items-start gap-2">
-                              <Tag size={10} className="text-cyan-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-slate-400">原因: <span className="text-cyan-400">{batch.freezeReason}</span></span>
+                              <Tag size={10} className={batch.isFrozen ? 'text-cyan-500 mt-0.5 flex-shrink-0' : 'text-slate-500 mt-0.5 flex-shrink-0'} />
+                              <span className="text-slate-500">原因: <span className={batch.isFrozen ? 'text-cyan-400' : 'text-slate-400'}>{batch.freezeReason}</span></span>
                             </div>
                           )}
                           {batch.freezePerson && (
                             <div className="flex items-start gap-2">
-                              <User size={10} className="text-cyan-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-slate-400">操作人: <span className="text-cyan-400">{batch.freezePerson}</span></span>
+                              <User size={10} className={batch.isFrozen ? 'text-cyan-500 mt-0.5 flex-shrink-0' : 'text-slate-500 mt-0.5 flex-shrink-0'} />
+                              <span className="text-slate-500">操作人: <span className={batch.isFrozen ? 'text-cyan-400' : 'text-slate-400'}>{batch.freezePerson}</span></span>
                             </div>
                           )}
                           {batch.freezeRemark && (
                             <div className="flex items-start gap-2">
-                              <FileText size={10} className="text-cyan-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-slate-400">备注: <span className="text-cyan-400">{batch.freezeRemark}</span></span>
+                              <FileText size={10} className={batch.isFrozen ? 'text-cyan-500 mt-0.5 flex-shrink-0' : 'text-slate-500 mt-0.5 flex-shrink-0'} />
+                              <span className="text-slate-500">备注: <span className={batch.isFrozen ? 'text-cyan-400' : 'text-slate-400'}>{batch.freezeRemark}</span></span>
                             </div>
                           )}
                         </div>

@@ -36,7 +36,7 @@ export interface OperationLog {
   createdAt: string;
 }
 
-export type AlertType = 'stock_shortage' | 'batch_occupied' | 'expiry_warning' | 'over_sell' | 'frozen_batch';
+export type AlertType = 'stock_shortage' | 'batch_occupied' | 'expiry_warning' | 'over_sell' | 'frozen_batch' | 'unfrozen_batch';
 export type AlertLevel = 'warning' | 'error' | 'info';
 
 export interface Alert {

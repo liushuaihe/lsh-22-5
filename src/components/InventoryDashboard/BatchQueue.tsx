@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Package, User, FileText, Tag } from 'lucide-react';
+import { ArrowRight, Clock, Package, User, FileText, Tag, Snowflake, CheckCircle2 } from 'lucide-react';
 import type { Batch, AllocationItem } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BatchProgress } from '@/components/common/BatchProgress';
@@ -117,27 +117,41 @@ export function BatchQueue({ batches, previewAllocations = [] }: BatchQueueProps
                   showLabel={false}
                 />
 
-                {batch.isFrozen && (batch.freezeReason || batch.freezeRemark || batch.freezePerson) && (
-                  <div className="mt-2 pt-2 border-t border-cyan-800/30 space-y-1 text-xs">
+                {(batch.freezeReason || batch.freezeRemark || batch.freezePerson) && (
+                  <div className={`mt-2 pt-2 border-t space-y-1 text-xs ${
+                    batch.isFrozen ? 'border-cyan-800/30' : 'border-slate-700/50'
+                  }`}>
+                    <div className="flex items-center gap-1.5 mb-1">
+                      {batch.isFrozen ? (
+                        <Snowflake size={10} className="text-cyan-500" />
+                      ) : (
+                        <CheckCircle2 size={10} className="text-emerald-500" />
+                      )}
+                      <span className={`text-xs font-medium ${
+                        batch.isFrozen ? 'text-cyan-400' : 'text-slate-500'
+                      }`}>
+                        {batch.isFrozen ? '当前冻结信息' : '冻结历史留痕'}
+                      </span>
+                    </div>
                     {batch.freezeReason && (
                       <div className="flex items-center gap-2">
-                        <Tag size={10} className="text-cyan-500 flex-shrink-0" />
+                        <Tag size={10} className={batch.isFrozen ? 'text-cyan-500 flex-shrink-0' : 'text-slate-500 flex-shrink-0'} />
                         <span className="text-slate-500">冻结原因:</span>
-                        <span className="text-cyan-400">{batch.freezeReason}</span>
+                        <span className={batch.isFrozen ? 'text-cyan-400' : 'text-slate-400'}>{batch.freezeReason}</span>
                       </div>
                     )}
                     {batch.freezePerson && (
                       <div className="flex items-center gap-2">
-                        <User size={10} className="text-cyan-500 flex-shrink-0" />
+                        <User size={10} className={batch.isFrozen ? 'text-cyan-500 flex-shrink-0' : 'text-slate-500 flex-shrink-0'} />
                         <span className="text-slate-500">操作人:</span>
-                        <span className="text-cyan-400">{batch.freezePerson}</span>
+                        <span className={batch.isFrozen ? 'text-cyan-400' : 'text-slate-400'}>{batch.freezePerson}</span>
                       </div>
                     )}
                     {batch.freezeRemark && (
                       <div className="flex items-center gap-2">
-                        <FileText size={10} className="text-cyan-500 flex-shrink-0" />
+                        <FileText size={10} className={batch.isFrozen ? 'text-cyan-500 flex-shrink-0' : 'text-slate-500 flex-shrink-0'} />
                         <span className="text-slate-500">备注:</span>
-                        <span className="text-cyan-400">{batch.freezeRemark}</span>
+                        <span className={batch.isFrozen ? 'text-cyan-400' : 'text-slate-400'}>{batch.freezeRemark}</span>
                       </div>
                     )}
                   </div>

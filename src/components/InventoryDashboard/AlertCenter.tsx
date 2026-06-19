@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, XCircle, Info, Snowflake, X, Bell, Check, Trash2, User, FileText, Tag } from 'lucide-react';
+import { AlertTriangle, XCircle, Info, Snowflake, X, Bell, Check, Trash2, User, FileText, Tag, CheckCircle2 } from 'lucide-react';
 import { useInventoryStore } from '@/store/useInventoryStore';
 import type { Alert } from '@/types';
 import { formatDate } from '@/utils/inventoryCalculator';
@@ -9,7 +9,8 @@ const typeConfig = {
   batch_occupied: { icon: AlertTriangle, color: 'orange', label: '批次占用' },
   expiry_warning: { icon: AlertTriangle, color: 'orange', label: '临期预警' },
   over_sell: { icon: XCircle, color: 'red', label: '超卖风险' },
-  frozen_batch: { icon: Snowflake, color: 'cyan', label: '批次冻结' }
+  frozen_batch: { icon: Snowflake, color: 'cyan', label: '批次冻结' },
+  unfrozen_batch: { icon: CheckCircle2, color: 'green', label: '批次解冻' }
 };
 
 export function AlertCenter() {
@@ -40,6 +41,13 @@ export function AlertCenter() {
           bg: 'bg-cyan-900/30',
           border: 'border-cyan-800/50',
           badge: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
+        };
+      case 'green':
+        return {
+          icon: 'text-emerald-400',
+          bg: 'bg-emerald-900/20',
+          border: 'border-emerald-800/50',
+          badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
         };
       default:
         return {
@@ -132,27 +140,29 @@ export function AlertCenter() {
                         </div>
                         <p className="text-sm text-slate-400">{alert.message}</p>
 
-                        {alert.type === 'frozen_batch' && (alert.freezeReason || alert.freezeRemark || alert.freezePerson) && (
-                          <div className="mt-2 pt-2 border-t border-cyan-800/30 space-y-1 text-xs">
+                        {(alert.type === 'frozen_batch' || alert.type === 'unfrozen_batch') && (alert.freezeReason || alert.freezeRemark || alert.freezePerson) && (
+                          <div className={`mt-2 pt-2 border-t space-y-1 text-xs ${
+                            alert.type === 'frozen_batch' ? 'border-cyan-800/30' : 'border-emerald-800/30'
+                          }`}>
                             {alert.freezeReason && (
                               <div className="flex items-center gap-2">
-                                <Tag size={10} className="text-cyan-500 flex-shrink-0" />
+                                <Tag size={10} className={alert.type === 'frozen_batch' ? 'text-cyan-500 flex-shrink-0' : 'text-emerald-500 flex-shrink-0'} />
                                 <span className="text-slate-500">原因:</span>
-                                <span className="text-cyan-400">{alert.freezeReason}</span>
+                                <span className={alert.type === 'frozen_batch' ? 'text-cyan-400' : 'text-emerald-400'}>{alert.freezeReason}</span>
                               </div>
                             )}
                             {alert.freezePerson && (
                               <div className="flex items-center gap-2">
-                                <User size={10} className="text-cyan-500 flex-shrink-0" />
+                                <User size={10} className={alert.type === 'frozen_batch' ? 'text-cyan-500 flex-shrink-0' : 'text-emerald-500 flex-shrink-0'} />
                                 <span className="text-slate-500">操作人:</span>
-                                <span className="text-cyan-400">{alert.freezePerson}</span>
+                                <span className={alert.type === 'frozen_batch' ? 'text-cyan-400' : 'text-emerald-400'}>{alert.freezePerson}</span>
                               </div>
                             )}
                             {alert.freezeRemark && (
                               <div className="flex items-center gap-2">
-                                <FileText size={10} className="text-cyan-500 flex-shrink-0" />
+                                <FileText size={10} className={alert.type === 'frozen_batch' ? 'text-cyan-500 flex-shrink-0' : 'text-emerald-500 flex-shrink-0'} />
                                 <span className="text-slate-500">备注:</span>
-                                <span className="text-cyan-400">{alert.freezeRemark}</span>
+                                <span className={alert.type === 'frozen_batch' ? 'text-cyan-400' : 'text-emerald-400'}>{alert.freezeRemark}</span>
                               </div>
                             )}
                           </div>
